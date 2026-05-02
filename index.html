@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Blood Bank</title>
+</head>
+
+<body>
+
+<h2>Donate Blood</h2>
+
+<form id="donorForm">
+  <input type="text" id="name" placeholder="Name" required><br><br>
+  <input type="number" id="age" placeholder="Age" required><br><br>
+  <input type="text" id="blood_group" placeholder="Blood Group" required><br><br>
+  <input type="text" id="city" placeholder="City" required><br><br>
+
+  <button type="submit">Donate</button>
+</form>
+
+<h2>Donor List</h2>
+
+<!-- SEARCH -->
+<input
+  type="text"
+  id="searchInput"
+  placeholder="Search by Blood Group (e.g., O+)"
+  onkeyup="filterDonors()"
+/>
+<br><br>
+
+<table border="1">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Name</th>
+      <th>Age</th>
+      <th>Blood Group</th>
+      <th>City</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody id="donorTable"></tbody>
+</table>
+
+<script>
+// ADD DONOR
+document.getElementById("donorForm").addEventListener("submit", function(e) {
+  e.preventDefault();
+
+  const data = {
+    name: document.getElementById("name").value,
+    age: document.getElementById("age").value,
+    blood_group: document.getElementById("blood_group").value,
+    city: document.getElementById("city").value
+  };
+
+  fetch("http://localhost:5000/donate", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  })
+  .then(res => res.text())
+  .then(data => {
+    alert(data);
+    loadDonors();
+  })
+  .catch(err => console.log(err));
+});
+
+
+// LOAD DONORS
+function loadDonors() {
+  fetch("http://localhost:5000/donors")
+    .then(res => res.json())
+    .then(data => {
+      const table = document.getElementById("donorTable");
+      table.innerHTML = "";
+
+      data.forEach(donor => {
+        const row = `
+          <tr>
+            <td>${donor.id}</td>
+            <td>${donor.name}</td>
+            <td>${donor.age}</td>
+            <td>${donor.blood_group}</td>
+            <td>${donor.city}</td>
+            <td>
+              <button onclick="deleteDonor(${donor.id})">Delete</button>
+            </td>
+          </tr>
+        `;
+        table.innerHTML += row;
+      });
+    });
+}
+
+
+// DELETE DONOR
+function deleteDonor(id) {
+  fetch(`http://localhost:5000/delete/${id}`, {
+    method: "DELETE"
+  })
+  .then(res => res.text())
+  .then(data => {
+    alert(data);
+    loadDonors();
+  })
+  .catch(err => console.log(err));
+}
+
+
+// SEARCH FUNCTION
+function filterDonors() {
+  const input = document.getElementById("searchInput").value.toLowerCase();
+  const rows = document.querySelectorAll("#donorTable tr");
+
+  rows.forEach(row => {
+    const bloodGroup = row.children[3].textContent.toLowerCase();
+    row.style.display = bloodGroup.includes(input) ? "" : "none";
+  });
+}
+
+
+// LOAD ON PAGE START
+loadDonors();
+</script>
+
+</body>
+</html>
